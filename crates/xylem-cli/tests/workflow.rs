@@ -2028,6 +2028,24 @@ fn test_memory_aware_example_plans_reservations_and_fallback() {
     assert_eq!(fallback["memory"]["inputs"][0]["fallback"]["maximum_input_bytes"], 2048);
     assert_eq!(fallback["memory"]["inputs"][0]["fallback"]["minimum_input_bytes"], 1024);
 }
+#[test]
+fn test_gpu_telemetry_example_plans_monitoring_without_host_probe() {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("CLI crate should be inside the workspace");
+    let example = workspace.join("examples/gpu-telemetry");
+    let output = xylem_command()
+        .current_dir(&example)
+        .args(["run", "--offline", "--dry-run", "--reporter", "json"])
+        .output()
+        .expect("render GPU telemetry example plan");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).expect("valid GPU telemetry example plan");
+    assert_eq!(plan["gpu_monitoring"]["interval"], 1000);
+    assert_eq!(plan["gpu_monitoring"]["source"], "nvidia-smi");
+    assert_eq!(plan["modules"][0]["decision"], "would_run");
+}
 #[cfg(not(target_os = "windows"))]
 #[test]
 fn test_memory_aware_policy_rejection_is_terminal_and_not_retried() {

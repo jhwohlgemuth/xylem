@@ -101,6 +101,28 @@ retains the failed input:
 cargo run --example failure-policy
 ```
 
+## GPU telemetry
+
+The GPU telemetry example enables `options.gpu_monitor` and runs a local module
+that samples an NVIDIA host before and after an optional CUDA workload. It
+requires `nvidia-smi` on `PATH` and a POSIX shell. Python 3 with CUDA-enabled
+PyTorch generates sustained GPU load; without it, the example waits briefly so
+the one-second monitor still records host GPU activity.
+
+```shell
+cargo run --example gpu-telemetry
+```
+
+The console report lists the monitoring status and per-device average and peak
+utilization and frame-buffer memory. Add `--reporter json --report-output
+reports` to export the versioned summary and the raw journal. The journal keeps
+one timestamped `gpu_sample` per second, while the summary aggregates the whole
+run. Readings are device-wide, so shared hosts include activity from unrelated
+processes. Monitoring is NVIDIA-only, uses a fixed one-second interval, and is
+rejected in sandbox mode. See the
+[example README](https://code.ornl.gov/research-enablement/xylem/-/blob/main/examples/gpu-telemetry/README.md)
+for prerequisites, expected output, and evidence details.
+
 ## Multi-module
 
 The multi-module example chains a Mamba Python module, Pixi Python module,

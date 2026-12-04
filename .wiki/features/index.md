@@ -2,6 +2,7 @@
 
 ## Planned
 
+- [GPU telemetry follow-ups](gpu-telemetry.md) - Export a chartable NVIDIA sample series first, then prove the example, show that series in the TUI, and accept a bounded sampling interval.
 - [Kubernetes workflow execution backend](kubernetes-workflow-backend.md) - Qualify operator gates, then add a reconnectable Job and versioned worker contract in bounded phases.
 
 ## Waiting on validation

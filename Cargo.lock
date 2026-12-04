@@ -4,8 +4,9 @@ version = 4
 
 [[package]]
 name = "acorn-cmd"
-version = "0.5.1"
-source = "git+https://code.ornl.gov/research-enablement/acorn.git?rev=3e915697d214eda33e0d4c52f03fb09f27d9d3e4#3e915697d214eda33e0d4c52f03fb09f27d9d3e4"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5c77f0cb7bac9adef144c38302541d38fb27dc871a27b032419496a629d6e289"
 dependencies = [
  "acorn-macros",
  "command-group",
@@ -16,8 +17,9 @@ dependencies = [
 
 [[package]]
 name = "acorn-core"
-version = "0.5.1"
-source = "git+https://code.ornl.gov/research-enablement/acorn.git?rev=3e915697d214eda33e0d4c52f03fb09f27d9d3e4#3e915697d214eda33e0d4c52f03fb09f27d9d3e4"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7956ccf002d958dee3d7db7e8b832b452f110e5fe7ee85ec241b60f9f6e5056a"
 dependencies = [
  "aho-corasick",
  "anydoc",
@@ -45,8 +47,9 @@ dependencies = [
 
 [[package]]
 name = "acorn-host"
-version = "0.5.1"
-source = "git+https://code.ornl.gov/research-enablement/acorn.git?rev=3e915697d214eda33e0d4c52f03fb09f27d9d3e4#3e915697d214eda33e0d4c52f03fb09f27d9d3e4"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "163a6f27d9054ed3853c74907dc9a484d652f64bca8f2dd1bfd2c769269c9508"
 dependencies = [
  "acorn-core",
  "data-encoding",
@@ -64,9 +67,11 @@ dependencies = [
 
 [[package]]
 name = "acorn-macros"
-version = "0.5.1"
-source = "git+https://code.ornl.gov/research-enablement/acorn.git?rev=3e915697d214eda33e0d4c52f03fb09f27d9d3e4#3e915697d214eda33e0d4c52f03fb09f27d9d3e4"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8f72d0c43f8366f7d873f1bad4fe29e760409292b937046e4543043576d7447"
 dependencies = [
+ "acorn-core",
  "proc-macro-crate",
  "proc-macro2",
  "quote",
@@ -75,8 +80,9 @@ dependencies = [
 
 [[package]]
 name = "acorn-schema"
-version = "0.5.1"
-source = "git+https://code.ornl.gov/research-enablement/acorn.git?rev=3e915697d214eda33e0d4c52f03fb09f27d9d3e4#3e915697d214eda33e0d4c52f03fb09f27d9d3e4"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "21e1a46783b34b9179f606e93a9881b158697ff66b3abc85867fcd57e0eb0c72"
 dependencies = [
  "acorn-core",
  "acorn-macros",

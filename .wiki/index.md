@@ -32,6 +32,8 @@ runners, environments, or product files were changed. Cluster/PVC availability,
 Windows hosts, BuildKit host policy/maintenance access, credentials, and the
 A/P/O rollout decision remain unqualified external prerequisites.
 
+Added on 2026-12-03: [GPU telemetry follow-ups](features/gpu-telemetry.md). The portfolio contains 6 executable plans. The 2026-11-13 review was not repeated. GPU-02, the chartable sample series, is the first phase to start. GPU-01 may run beside it. GPU-05 stays blocked on a captured `rocm-smi` fixture.
+
 Fresh checks: `cargo test -p xylem-lib --lib --quiet` passed **336 tests, two
 ignored**; `cargo test -p xylem-cli --test workflow --quiet` passed **44 tests,
 three ignored**. These qualify local baseline behavior, not missing Windows,
@@ -48,7 +50,7 @@ the xylem-lib and xylem-cli suites, generated help, Clippy, rustdoc, and the
 executable example passed. The related configuration-expansion plan was also
 implemented and retired after its combined example, export, four-format,
 resume, library, CLI, TUI, format, Clippy, and rustdoc qualification passed.
-**5 executable plans remain.**
+That review left 5 executable plans.
 
 | Recommended lane | Plan | Impact / remaining difficulty | Status and next action | Blockers / evidence |
 |---|---|---|---|---|
@@ -57,15 +59,20 @@ resume, library, CLI, TUI, format, Clippy, and rustdoc qualification passed.
 | Conditional platform lane | [Windows acquisition](refactors/secure-module-acquisition.md) | Critical / low | Blocked: SEC-07 native Windows qualification and audit. | ACORN libraries remain pinned at 0.5.1; published CLI 0.6.3 still assumes the POSIX runner socket. Native host/support evidence missing. |
 | Conditional rollout lane | [A/P/O memory validation](features/memory-aware-scheduling.md) | High / low | Blocked: APO-01 individual then APO-02 concurrent holdout. | No expanded A/P/O rollout evidence/decision; needs corpus and credentials. Earlier one-input GO does not qualify concurrency. |
 | Conditional feature lane | [Kubernetes execution](features/kubernetes-workflow-backend.md) | Critical / high | Blocked: K8S-01 deployment assumptions before implementation. | No target/client/worker/Kind code or accepted operator cluster/PVC/auth/image evidence. Local context/cancellation/v15-v14 prerequisites are already landed. |
+| Parallel telemetry lane | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Medium / mixed | Ready: GPU-02 chartable sample series first. GPU-01 may run beside it. | Journal samples already exist; reports keep only aggregates. Interval configuration waits for GPU-01 and GPU-02 and must not run beside K8S-08. |
 
 ## Recommended execution order
 
-1. Run BRW-01 in parallel with disjoint repository work, then require both
+1. Start GPU-02 first. It exports the chartable sample series and does not
+   take the tap, runner, or schema locks. GPU-01 may run beside it. Hold
+   GPU-04 until those two phases are pruned, and hold it while K8S-08 is in
+   progress.
+2. Run BRW-01 in parallel with disjoint repository work, then require both
    platform checks through a new tap CI change and verify clean consumers.
    The already-merged release update is not an outstanding task.
-2. Start RBK-01 only when host administration and the maintenance window are
+3. Start RBK-01 only when host administration and the maintenance window are
    confirmed. Keep the four image jobs skipped until their owning gates pass.
-3. Execute SEC-07, APO-01, or K8S-01 only when their explicit platform,
+4. Execute SEC-07, APO-01, or K8S-01 only when their explicit platform,
    rollout, or deployment prerequisites arrive. These external gates do not
    block the shipped local runtime.
 

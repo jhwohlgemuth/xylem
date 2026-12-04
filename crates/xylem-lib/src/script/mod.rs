@@ -633,12 +633,28 @@ impl ModuleUri<'_> {
                 | Ok(uri) => match (Scheme::from(uri.scheme().as_str()), uri.scheme().as_str().eq_ignore_ascii_case("ssh")) {
                     | (Scheme::HTTP | Scheme::HTTPS | Scheme::SSH, _) | (Scheme::Unsupported, true) => ModuleUri::Url(Box::new(uri)),
                     | (Scheme::OCI, _) => ModuleUri::Oci(value.to_string()),
-                    | (Scheme::File, _) => ModuleUri::File(PathBuf::from(uri.path().to_string())),
+                    | (Scheme::File, _) => ModuleUri::File(Self::file_path(&uri.path().to_string())),
                     | (Scheme::Unsupported, false) => ModuleUri::Unknown(value.to_string()),
                 },
-                | Err(_) => ModuleUri::Unknown(value.to_string()),
+                | Err(_) => Self::unparsed_file_path(value).map_or_else(|| ModuleUri::Unknown(value.to_string()), ModuleUri::File),
             },
         }
+    }
+    fn file_path(path: &str) -> PathBuf {
+        let normalized = match path.strip_prefix('/') {
+            | Some(remainder) if Self::windows_drive_path(remainder) => remainder,
+            | _ => path,
+        };
+        PathBuf::from(normalized)
+    }
+    fn unparsed_file_path(value: &str) -> Option<PathBuf> {
+        value
+            .split_once(':')
+            .and_then(|(scheme, path)| (scheme.eq_ignore_ascii_case("file") && !path.is_empty()).then(|| Self::file_path(path)))
+    }
+    fn windows_drive_path(path: &str) -> bool {
+        let bytes = path.as_bytes();
+        matches!((bytes.first(), bytes.get(1)), (Some(drive), Some(b':')) if drive.is_ascii_alphabetic())
     }
     pub fn resolve_configuration(value: &Location, source: &Path) -> Option<PathBuf> {
         match ModuleUri::from(value) {

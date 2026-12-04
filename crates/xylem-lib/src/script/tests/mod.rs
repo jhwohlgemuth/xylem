@@ -9,11 +9,13 @@
 use crate::error::ProcessError;
 use crate::error::{ModuleLoadError, TemplateError};
 use crate::script::{
-    add_dot_slash, get_conda_environment_list, get_conda_environment_name, get_mamba_environment_list, Command, ContainerEnvironment,
-    ContainerRuntime, ContainerStartup, Instruction, Module, Script, ScriptTemplate, VirtualEnvironment, VirtualEnvironmentManager,
+    add_dot_slash, get_conda_environment_list, get_conda_environment_name, get_mamba_environment_list, module_working_directory, Command,
+    ContainerEnvironment, ContainerRuntime, ContainerStartup, Instruction, Module, ModuleUri, Script, ScriptTemplate, VirtualEnvironment,
+    VirtualEnvironmentManager,
 };
 #[cfg(unix)]
 use acorn_cmd::{CancellationToken, CaptureLimits, CommandError, ExecutionOptions, OutputStream, ProcessTermination};
+use acorn_core::Location;
 #[cfg(unix)]
 use core::time::Duration;
 use std::ffi::OsString;
@@ -400,6 +402,37 @@ fn test_get_mamba_environment_list() {
     } else {
         assert!(list.is_empty());
     }
+}
+#[test]
+fn test_module_uri_accepts_native_windows_file_paths() {
+    let missing = r"file:C:\xylem-missing-module-uri\module-000000";
+    let expected = PathBuf::from(r"C:\xylem-missing-module-uri\module-000000");
+    assert_eq!(ModuleUri::from(&Location::from(missing)), ModuleUri::File(expected.clone()));
+    assert_eq!(
+        module_working_directory(missing, None).as_deref(),
+        Some(expected.to_string_lossy().as_ref())
+    );
+    let spaced = Location::from(r"file:C:\Users\jason\My Documents\module");
+    assert_eq!(
+        ModuleUri::from(&spaced),
+        ModuleUri::File(PathBuf::from(r"C:\Users\jason\My Documents\module"))
+    );
+    let drive = Location::from("file:///C:/Users/jason/module");
+    assert_eq!(ModuleUri::from(&drive), ModuleUri::File(PathBuf::from("C:/Users/jason/module")));
+    let slashes = Location::from("file:C:/Users/jason/module");
+    assert_eq!(ModuleUri::from(&slashes), ModuleUri::File(PathBuf::from("C:/Users/jason/module")));
+    assert_eq!(
+        ModuleUri::from(&Location::from("file:./module")),
+        ModuleUri::File(PathBuf::from("./module"))
+    );
+    assert_eq!(ModuleUri::from(&Location::from("file:")), ModuleUri::File(PathBuf::new()));
+    assert!(matches!(ModuleUri::from(&Location::from("not a uri")), ModuleUri::Unknown(_)));
+    let root = std::env::temp_dir().join(format!("xylem-file-uri-{}", std::process::id()));
+    create_dir_all(&root).expect("create file uri fixture");
+    let uri = format!("file:{}", root.display());
+    let working = module_working_directory(&uri, None).expect("native file uri should resolve");
+    assert!(Path::new(&working).is_dir(), "resolved working directory {working}");
+    remove_dir_all(root).expect("remove file uri fixture");
 }
 #[test]
 fn test_mount_interpolation_expands_external_mounts_before_rebasing() {

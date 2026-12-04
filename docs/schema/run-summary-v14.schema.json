@@ -228,7 +228,7 @@
       "required": ["error", "interval", "status", "devices"],
       "properties": {
         "error": { "type": ["string", "null"], "maxLength": 4096 },
-        "interval": { "const": 1100 },
+        "interval": { "const": 1000 },
         "status": { "enum": ["complete", "degraded", "interrupted", "unavailable"] },
         "devices": { "type": "array", "items": { "$ref": "#/$defs/gpu_device" } }
       }

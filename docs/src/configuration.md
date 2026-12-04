@@ -605,7 +605,10 @@ interval. Xylem invokes `nvidia-smi` on the host, journals raw utilization and
 frame-buffer memory readings, and reports compact per-GPU averages and peaks.
 The readings are device-wide and may include activity from unrelated processes
 on a shared host. Monitoring is represented in dry-run plans without invoking
-`nvidia-smi`.
+`nvidia-smi`. The
+[GPU telemetry example](../../examples/gpu-telemetry/) shows the configuration,
+console output, and retained summary and journal evidence. Monitoring is not
+supported in sandbox mode.
 
 `resume` evaluates each module at top-level input granularity. A module is
 skipped only when all declared output globs resolve to non-empty files and its

@@ -1,0 +1,37 @@
+{
+  // Human-readable metadata identifies this teaching workflow in reports.
+  "version": "1.0.0",
+  "id": "gpu-telemetry",
+  "description": "Observe run-wide NVIDIA GPU telemetry while exercising an optional CUDA workload",
+  "requirements": ["nvidia-smi", "sh"],
+  "input": ["telemetry"],
+  "output": "./output",
+  "options": {
+    // Run-wide one-second sampling is explicit; Xylem never starts it implicitly.
+    "gpu_monitor": true,
+    // The module and its optional workload are local, so this example needs no network access.
+    "offline": true
+  },
+  "modules": [
+    {
+      "name": "Exercise GPU",
+      "type": "script",
+      "programmingLanguage": "generic",
+      "uri": "file:./module",
+      "template": {
+        "command": "sh",
+        "arguments": [
+          "run.sh",
+          "{{ INPUT }}",
+          "{{ OUTPUT_DIRECTORY }}/gpu-{{ INPUT }}.txt"
+        ]
+      },
+      "completion": {
+        "marker": "{{ OUTPUT_DIRECTORY }}/.xylem/gpu-{{ INPUT }}.json",
+        "outputs": [
+          "{{ OUTPUT_DIRECTORY }}/gpu-{{ INPUT }}.txt"
+        ]
+      }
+    }
+  ]
+}

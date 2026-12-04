@@ -21,6 +21,9 @@ operator demand + cluster/PVC/image path -> K8S-01 -> K8S-02 onward
 assigned Mac runner -> successful macOS job BRW-01 -> BRW-02 -> BRW-03
 A/P/O rollout + corpus + credentials -> APO-01 -> APO-02
 runner administration + narrow seccomp profile -> RBK-01 -> RBK-02 -> RBK-03
+journal record timestamps -> GPU-02 -> GPU-03
+gpu example present -> GPU-01
+GPU-01 + GPU-02, and K8S-08 not in progress -> GPU-04 -> GPU-05
 ```
 
 SEC-07 remains blocked on native Windows runner support and a Windows host.
@@ -44,6 +47,11 @@ are not queued dependencies of Kubernetes worker/schema work.
 - [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) owns the
   dedicated runner security boundary and phased re-enablement of four
   temporarily skipped sandbox image jobs.
+- [GPU telemetry follow-ups](features/gpu-telemetry.md) owns the chartable
+  sample series first, then example proof, TUI projection, and the next
+  plan/summary schema versions for a bounded interval. GPU-02 does not
+  allocate a schema version. GPU-05 stays blocked on a captured `rocm-smi`
+  fixture.
 
 ## Shared integration boundaries
 
@@ -52,10 +60,10 @@ are not queued dependencies of Kubernetes worker/schema work.
 | Manifests and `Cargo.lock` | K8S-02 | One dependency owner at a time; inspect feature tree and audit the accepted lockfile. |
 | `crates/xylem-lib/src/config/` | K8S-04 | One configuration owner at a time; preserve batching, memory, resume, source nesting, and sandbox opt-in. |
 | `crates/xylem-lib/src/execution.rs` and `commands/run/dispatch.rs` | K8S-03 | Preserve ordered fixed and memory-aware admission. |
-| Plan, journal, run store, projection, telemetry, reporter, and TUI | K8S-08 | Allocate schema revisions serially and update durable readers and views together. |
+| Plan, journal, run store, projection, telemetry, reporter, and TUI | K8S-08, GPU-02, GPU-04 | Allocate schema revisions serially. GPU-02 may export current v14 records. GPU-04 owns the v16/v15 interval contract and must not run beside K8S-08. |
 | CLI roots and `commands/run/` | K8S-03/09/10/11/14 | One CLI integration owner at a time; preserve exit mapping and dry-run purity. |
 | Delivery files and release images | SEC-07, RBK-02/03, BRW-02, K8S-15/16/17/18 | Serialize CI/release wiring; RBK-01 owns only the dedicated external runner. |
-| User documentation and examples | BRW-01/02/03, K8S-19 | Serialize shared files; document only accepted behavior and tested commands. |
+| User documentation and examples | BRW-01/02/03, K8S-19, GPU-02, GPU-04 | Serialize shared files. GPU-04 and K8S-19 both write `docs/src/architecture.md` and `docs/src/cli-reference.md`. |
 
 All phases serialize shared wiki reconciliation.
 
