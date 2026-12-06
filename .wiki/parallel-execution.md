@@ -38,7 +38,7 @@ Disjoint locks are necessary for parallel work; shared files still serialize.
 ### Lane C: operational validation
 
 - [BRW-01 through BRW-03](features/homebrew-export.md): complete macOS
-  validation of the already-published v1.0.7 formula, require both jobs through
+  validation of the already-published v1.0.8 formula, require both jobs through
   a new CI change, then verify clean consumer installs/upgrades.
 - [APO-01 through APO-02](features/memory-aware-scheduling.md): pinned
   individual and concurrent holdout after rollout and credential gates.
@@ -68,17 +68,16 @@ its write set remains disjoint from CI and documentation integration.
 | Phase | Primary lock | Start condition |
 |---|---|---|
 | RBK-01 | Runner security policy | Blocked until administration access and an amd64 host maintenance window are confirmed. |
-| BRW-01 | Tap validation | Waiting on validation; runner 54626 was online at review. Recheck and pin the current formula/job before starting. |
+| BRW-01 | Tap validation | Blocked until runner availability is reverified and the current formula commit is pinned; runner 54626 was online at the 2026-11-13 review. |
 | APO-01 | A/P/O measurement evidence | Blocked until rollout, corpus, and credentials are supplied. |
 | K8S-01 | Kubernetes deployment assumptions | Blocked until operator demand, cluster, storage, and image owner are supplied. |
 | GPU-02 | Run reporting | Ready. Highest-priority GPU phase. Do not share `crates/xylem-cli/tests/workflow.rs` with GPU-01. |
 | GPU-01 | CLI tests | Ready when `examples/gpu-telemetry/` is present. May run beside GPU-02. |
 | GPU-05 | GPU provider | Blocked until a captured `rocm-smi` fixture is supplied. |
 
-The process adapter uses the published and pinned ACORN 0.5.1 contract at
-`3e915697d214eda33e0d4c52f03fb09f27d9d3e4`. The completed environment,
-scheduler, cancellation, plan, source-validation, and local OCI qualification
-phases released their locks.
+The process adapter uses the published ACORN 0.8.1 crates pinned from crates.io.
+The completed environment, scheduler, cancellation, plan, source-validation,
+and local OCI qualification phases released their locks.
 
 ## Agent start checklist
 

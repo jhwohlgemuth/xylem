@@ -2,6 +2,8 @@
 type: Plan
 title: "Finish GPU telemetry for real host use"
 description: "Export a chartable NVIDIA sample series first, then prove the example, show that series in the TUI, and accept a bounded sampling interval."
+created: "2026-12-06T02:01:47Z"
+updated: "2026-12-06T02:01:47Z"
 difficulty: mixed
 impact: medium
 package: [xylem-lib, xylem-cli, xylem-tui]
@@ -18,7 +20,7 @@ Make the existing NVIDIA monitor easier to use and easier to trust, without turn
 
 # Current evidence
 
-Rechecked on 2026-12-03 against the working tree, including uncommitted example and schema edits. `cargo check --workspace --all-targets` passed after the crates.io ACORN 0.8.1 switch. The GPU example dry-run test passed. A full nextest run was still in progress and is not acceptance evidence for this plan.
+Rechecked on 2026-12-05 against the working tree, including uncommitted example and schema edits. `cargo check --workspace --all-targets` passed after the crates.io ACORN 0.8.1 switch. The GPU example dry-run test passed. The later full nextest run was killed after hanging on two local HTTP configuration tests; it is not acceptance evidence for this plan.
 
 - Monitoring starts only from `--gpu-monitor` or `options.gpu_monitor`. Sandbox mode rejects that option. `verify_resources` does not inspect GPU requests.
 - `GPU_SAMPLE_INTERVAL_MS` is 1000. Execution-plan schemas v8 through v15 pin that constant. Run-summary schemas v8 through v10 already say 1000. The working tree corrects v11 through v14, which had said 1100. That correction is not a new schema version.

@@ -5,8 +5,9 @@ execution: coordination
 
 # Plan dependency network
 
-Rechecked on 2026-11-16 after configuration-expansion qualification and plan
-retirement. Arrows denote a
+Rechecked on 2026-12-06 for the portfolio compliance and currency pass; the
+prior recheck was 2026-11-16 after configuration-expansion qualification and
+plan retirement. Arrows denote a
 required contract or gate, not whole-plan serialization. Execution-plan v15,
 run-summary v14, immutable contexts, cancellation, verified acquisition,
 owned workspaces, sandbox providers, memory admission, and run storage are
@@ -27,8 +28,8 @@ GPU-01 + GPU-02, and K8S-08 not in progress -> GPU-04 -> GPU-05
 ```
 
 SEC-07 remains blocked on native Windows runner support and a Windows host.
-Published ACORN CLI v0.6.3 still assumes the POSIX socket for its local Docker
-runner; Xylem's library pin remains 0.5.1. The completed environment phases
+ACORN v0.8.1, now pinned from crates.io, still assumes the POSIX socket for its
+local Docker runner and a Linux runner image. The completed environment phases
 are not queued dependencies of Kubernetes worker/schema work.
 
 ## Direct dependency edges
@@ -42,8 +43,8 @@ are not queued dependencies of Kubernetes worker/schema work.
 - [A/P/O memory validation](features/memory-aware-scheduling.md) has no runtime
   implementation dependency and waits for a rollout decision and credentials.
 - [Homebrew platform validation](features/homebrew-export.md) has an assigned
-  online Mac runner; BRW-01 qualifies the published v1.0.7 formula, BRW-02
-  requires both jobs, and BRW-03 verifies clean consumers. Release MR !5 is merged.
+  online Mac runner; BRW-01 qualifies the published v1.0.8 formula, BRW-02
+  requires both jobs, and BRW-03 verifies clean consumers. Release MR !6 is merged.
 - [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) owns the
   dedicated runner security boundary and phased re-enablement of four
   temporarily skipped sandbox image jobs.

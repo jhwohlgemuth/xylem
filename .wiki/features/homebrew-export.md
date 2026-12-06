@@ -1,11 +1,13 @@
 ---
 type: Plan
 title: "Require Homebrew platform validation"
-description: "Qualify macOS and require both tap jobs after the v1.0.7 publication, then verify consumer installation and upgrade."
+description: "Qualify macOS and require both tap jobs after the v1.0.8 publication, then verify consumer installation and upgrade."
+created: "2026-12-06T02:01:47Z"
+updated: "2026-12-06T02:01:47Z"
 difficulty: low
 impact: high
 package: [workspace, xylem-cli]
-tags: [homebrew, release, distribution, macos, linux, packaging]
+tags: [homebrew, release, distribution, os:macos, os:linux, packaging]
 status: waiting-on-validation
 execution: phased
 phase_budget_hours: 5
@@ -18,27 +20,27 @@ and finish consumer install/upgrade qualification of the published formula.
 
 # Current evidence
 
-Reviewed on 2026-11-13 at clean Xylem baseline `e3f0e09`, including release CI,
-formula generator/tests, tap template, installation/release docs, and live
-read-only GitLab API results.
+Reviewed on 2026-11-13 at clean Xylem baseline `e3f0e09`; rechecked on
+2026-12-06 against workspace version 1.0.8 and live read-only GitLab API results.
 
-- [Tap merge request !5](https://code.ornl.gov/research-enablement/homebrew-xylem/-/merge_requests/5)
-  published v1.0.7 and merged at `3de3d8e16489132b2e1e55a745f3d66227d232fe`.
+- [Tap merge request !6](https://code.ornl.gov/research-enablement/homebrew-xylem/-/merge_requests/6)
+  published v1.0.8 and merged at `651d6046376841c7488a8fd8045b8f8e40567fc6`.
   The [main formula](https://code.ornl.gov/research-enablement/homebrew-xylem/-/blob/main/Formula/xylem.rb)
-  selects the immutable `xylem-cli-1.0.7.crate` archive with its SHA-256.
+  selects the immutable `xylem-cli-1.0.8.crate` archive with its SHA-256
+  (`9c48da652a62acabe60f96cf19d1d744e98c20d56301d38517f89fd62a24b95a`).
   Obsolete v1.0.3/!2 activation and merge tasks are removed.
-- [Pipeline 1054610](https://code.ornl.gov/research-enablement/homebrew-xylem/-/pipelines/1054610)
-  passed its [Linux job 4539890](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4539890).
-  Its [macOS job 4539891](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4539891)
+- [Pipeline 1055431](https://code.ornl.gov/research-enablement/homebrew-xylem/-/pipelines/1055431)
+  passed its required [Linux job 4543854](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543854).
+  Its [macOS job 4543855](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543855)
   remains manual with `allow_failure: true`; pipeline success does not qualify macOS.
 - Both `scripts/homebrew/tap.gitlab-ci.yml` and live tap `main` retain those
-  optional macOS settings. Runner 54626 (`RE Runner (macbook)`) was online and
-  idle at review time; recheck availability before execution.
+  optional macOS settings. Recheck runner availability before execution; the
+  2026-11-13 review observed runner 54626 (`RE Runner (macbook)`) online and idle.
 - Formula generation, release prerequisites, and tag-only publication are
-  implemented; all seven `xtask` tests passed in this review. `README.md`
-  already publishes the tap/install commands;
-  `CONTRIBUTING.md` and `scripts/homebrew/README.md` describe release operation.
-  Do not recreate this completed documentation work.
+  implemented; all seven `xtask` tests passed at the 2026-11-13 review.
+  `README.md` already publishes the tap/install commands; `CONTRIBUTING.md` and
+  `scripts/homebrew/README.md` describe release operation. Do not recreate this
+  completed documentation work.
 - Clean consumer installs/upgrades on both platforms and credential-setting
   qualification were not repeated. Protected/scoped publisher settings must
   be verified without reading or retaining secret values.
@@ -71,13 +73,13 @@ existing installation guidance if verification reveals a correction.
 
 ## BRW-01 — Complete macOS tap validation
 
-- Status: waiting-on-validation
+- Status: blocked
 - Budget: 5 active hours maximum
 - Prerequisites: confirm runner 54626 availability and pin the current formula commit; create an equivalent validation pipeline if the merged MR job cannot run.
 - Exact write set: tap project 22654 macOS validation job/pipeline and `RE Runner (macbook)` host; `scripts/homebrew/README.md` for sanitized evidence.
 - Primary integration lock: tap validation
 - Outcome: Current formula passes macOS style, audit, source install, upgrade, and offline test.
-- Focused validation: run the macOS formula-validation script against the pinned v1.0.7 formula or a newer explicitly recorded immutable release; record job URL, commit, and tool versions.
+- Focused validation: run the macOS formula-validation script against the pinned v1.0.8 formula or a newer explicitly recorded immutable release; record job URL, commit, and tool versions.
 - Handoff: Preserve successful evidence, prune BRW-01, and make BRW-02 ready. Failures outside validation get a bounded repair phase.
 
 ## BRW-02 — Require both platform jobs for future tap merges
@@ -93,7 +95,7 @@ existing installation guidance if verification reveals a correction.
 
 ## BRW-03 — Verify clean consumer installation and upgrade
 
-- Status: waiting-on-validation
+- Status: blocked
 - Budget: 5 active hours maximum
 - Prerequisites: BRW-02 and clean Linux/macOS Homebrew environments.
 - Exact write set: clean Linux/macOS Homebrew validation environments, `scripts/homebrew/README.md`; `README.md` and `CONTRIBUTING.md` only for corrections demonstrated by validation.

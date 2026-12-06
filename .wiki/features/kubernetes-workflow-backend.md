@@ -2,6 +2,8 @@
 type: Plan
 title: "Add an explicit Kubernetes workflow execution backend"
 description: "Submit one complete Xylem run as a Kubernetes Job with a shared PVC, reconnectable lifecycle commands, durable run evidence, and a versioned runner contract."
+created: "2026-12-06T02:01:47Z"
+updated: "2026-12-06T02:01:47Z"
 difficulty: high
 impact: critical
 package: [xylem-lib, xylem-cli, workspace]

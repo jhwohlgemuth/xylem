@@ -16,6 +16,17 @@ This directory is the authoritative home for Xylem implementation plans. It foll
 - [Migration plans](migrations/) - Dependency and format migrations.
 - [Testing plans](testing/) - Unit, integration, and CLI coverage.
 
+## Executable plans
+
+| Order | Plan | Outcome |
+|---|---|---|
+| 1 | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Export a chartable sample series, prove the example, project it in the TUI, and accept a bounded interval. |
+| 2 | [Homebrew platform validation](features/homebrew-export.md) | Qualify macOS, require both tap jobs, and verify clean consumer installs/upgrades. |
+| 3 | [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) | Provision a dedicated rootless BuildKit runner, validate builds, and restore publication. |
+| 4 | [Windows acquisition qualification](refactors/secure-module-acquisition.md) | Qualify native Windows acquisition and close the dependency audit gate. |
+| 5 | [A/P/O memory validation](features/memory-aware-scheduling.md) | Run the credentialed A/P/O holdout before enabling concurrent admission. |
+| 6 | [Kubernetes execution backend](features/kubernetes-workflow-backend.md) | Qualify operator gates, then deliver the Job-based execution backend. |
+
 ## Portfolio review
 
 Reviewed **2026-11-13** against initially clean commit `e3f0e09` (workspace
@@ -26,15 +37,25 @@ Git history. CodeGraph was used before code searches. The network and parallel
 guide are coordination records; there are no executable Epics.
 
 Read-only external checks covered the Homebrew tap's current formula, CI,
-merged release MR/pipeline/jobs and runner inventory, plus published ACORN
-v0.6.3 and its runner/socket implementation. No external settings, branches,
+merged release MR/pipeline/jobs and runner inventory, plus the published ACORN
+runner/socket implementation (v0.6.3 at that review, v0.8.1 now). No external settings, branches,
 runners, environments, or product files were changed. Cluster/PVC availability,
 Windows hosts, BuildKit host policy/maintenance access, credentials, and the
 A/P/O rollout decision remain unqualified external prerequisites.
 
 Added on 2026-12-03: [GPU telemetry follow-ups](features/gpu-telemetry.md). The portfolio contains 6 executable plans. The 2026-11-13 review was not repeated. GPU-02, the chartable sample series, is the first phase to start. GPU-01 may run beside it. GPU-05 stays blocked on a captured `rocm-smi` fixture.
 
-Fresh checks: `cargo test -p xylem-lib --lib --quiet` passed **336 tests, two
+Compliance and currency pass on **2026-12-06** (UTC) at commit `1cbe673`
+(workspace version 1.0.8): added quoted `created`/`updated` metadata to every
+Plan entrypoint, ranked every executable plan once in the
+[Executable plans](#executable-plans) table, replaced the retired phase-level
+`waiting-on-validation` status, migrated OS tags to their canonical form, and
+corrected the ACORN pin (0.8.1 from crates.io) plus the Homebrew v1.0.8 tap
+evidence. Rechecked schema versions v15/v14 and the plan-owned file targets; no
+product code changed. A full nextest run was attempted but killed after hanging
+on two local HTTP configuration tests, so it is not acceptance evidence.
+
+At the 2026-11-13 review, fresh checks: `cargo test -p xylem-lib --lib --quiet` passed **336 tests, two
 ignored**; `cargo test -p xylem-cli --test workflow --quiet` passed **44 tests,
 three ignored**. These qualify local baseline behavior, not missing Windows,
 cluster, macOS Homebrew, or credentialed holdout acceptance.
@@ -54,12 +75,12 @@ That review left 5 executable plans.
 
 | Recommended lane | Plan | Impact / remaining difficulty | Status and next action | Blockers / evidence |
 |---|---|---|---|---|
-| Parallel validation | [Homebrew platform validation](features/homebrew-export.md) | High / low | Waiting on validation: BRW-01 macOS, BRW-02 required checks, BRW-03 clean consumers. | v1.0.7 already merged in [MR !5](https://code.ornl.gov/research-enablement/homebrew-xylem/-/merge_requests/5); Linux passed, macOS manual/optional. Mac runner online at review; credential-setting and clean-consumer evidence outstanding. |
+| Parallel telemetry lane | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Medium / mixed | Ready: GPU-02 chartable sample series first. GPU-01 may run beside it. | Journal samples already exist; reports keep only aggregates. Interval configuration waits for GPU-01 and GPU-02 and must not run beside K8S-08. |
+| Parallel validation | [Homebrew platform validation](features/homebrew-export.md) | High / low | Waiting on validation: BRW-01 macOS (blocked pending runner recheck), BRW-02 required checks, BRW-03 clean consumers (blocked on BRW-02). | v1.0.8 already merged in [MR !6](https://code.ornl.gov/research-enablement/homebrew-xylem/-/merge_requests/6); [Linux job 4543854](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543854) passed, [macOS job 4543855](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543855) manual/optional. Mac runner online at the 2026-11-13 review; credential-setting and clean-consumer evidence outstanding. |
 | Conditional delivery lane | [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) | High / medium | Blocked: qualify dedicated runner in RBK-01, then re-enable builds/publishers. | All four jobs remain unconditionally skipped. Host policy, administration access, and maintenance window unqualified. |
-| Conditional platform lane | [Windows acquisition](refactors/secure-module-acquisition.md) | Critical / low | Blocked: SEC-07 native Windows qualification and audit. | ACORN libraries remain pinned at 0.5.1; published CLI 0.6.3 still assumes the POSIX runner socket. Native host/support evidence missing. |
+| Conditional platform lane | [Windows acquisition](refactors/secure-module-acquisition.md) | Critical / low | Blocked: SEC-07 native Windows qualification and audit. | ACORN libraries are pinned at 0.8.1; its runner creation still assumes the POSIX runner socket and Linux runner image. Native host/support evidence missing. |
 | Conditional rollout lane | [A/P/O memory validation](features/memory-aware-scheduling.md) | High / low | Blocked: APO-01 individual then APO-02 concurrent holdout. | No expanded A/P/O rollout evidence/decision; needs corpus and credentials. Earlier one-input GO does not qualify concurrency. |
 | Conditional feature lane | [Kubernetes execution](features/kubernetes-workflow-backend.md) | Critical / high | Blocked: K8S-01 deployment assumptions before implementation. | No target/client/worker/Kind code or accepted operator cluster/PVC/auth/image evidence. Local context/cancellation/v15-v14 prerequisites are already landed. |
-| Parallel telemetry lane | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Medium / mixed | Ready: GPU-02 chartable sample series first. GPU-01 may run beside it. | Journal samples already exist; reports keep only aggregates. Interval configuration waits for GPU-01 and GPU-02 and must not run beside K8S-08. |
 
 ## Recommended execution order
 

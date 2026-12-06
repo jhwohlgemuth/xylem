@@ -2,6 +2,8 @@
 type: Plan
 title: "Validate memory-aware scheduling for the A/P/O rollout"
 description: "Run the remaining credentialed A/P/O holdout gate before enabling concurrent production admission for that workflow."
+created: "2026-12-06T02:01:47Z"
+updated: "2026-12-06T02:01:47Z"
 difficulty: low
 impact: high
 package: [xylem-lib, xylem-cli]

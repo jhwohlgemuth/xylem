@@ -2,6 +2,8 @@
 type: Plan
 title: "Restore rootless BuildKit sandbox image delivery"
 description: "Provision a narrowly confined BuildKit runner, validate sandbox image builds, and restore protected publication."
+created: "2026-12-06T02:01:47Z"
+updated: "2026-12-06T02:01:47Z"
 difficulty: medium
 impact: high
 package: [ci, sandbox-runner]
