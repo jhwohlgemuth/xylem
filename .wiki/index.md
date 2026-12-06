@@ -20,7 +20,7 @@ This directory is the authoritative home for Xylem implementation plans. It foll
 
 | Order | Plan | Outcome |
 |---|---|---|
-| 1 | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Export a chartable sample series, prove the example, project it in the TUI, and accept a bounded interval. |
+| 1 | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Validate the chartable sample export and example proof, then project the series in the TUI and accept a bounded interval. |
 | 2 | [Homebrew platform validation](features/homebrew-export.md) | Qualify macOS, require both tap jobs, and verify clean consumer installs/upgrades. |
 | 3 | [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) | Provision a dedicated rootless BuildKit runner, validate builds, and restore publication. |
 | 4 | [Windows acquisition qualification](refactors/secure-module-acquisition.md) | Qualify native Windows acquisition and close the dependency audit gate. |
@@ -43,7 +43,7 @@ runners, environments, or product files were changed. Cluster/PVC availability,
 Windows hosts, BuildKit host policy/maintenance access, credentials, and the
 A/P/O rollout decision remain unqualified external prerequisites.
 
-Added on 2026-12-03: [GPU telemetry follow-ups](features/gpu-telemetry.md). The portfolio contains 6 executable plans. The 2026-11-13 review was not repeated. GPU-02, the chartable sample series, is the first phase to start. GPU-01 may run beside it. GPU-05 stays blocked on a captured `rocm-smi` fixture.
+Added on 2026-12-03: [GPU telemetry follow-ups](features/gpu-telemetry.md). The portfolio contains 6 executable plans. The 2026-11-13 review was not repeated. GPU-02 and GPU-01 have implementations awaiting focused validation. GPU-05 stays blocked on a captured `rocm-smi` fixture.
 
 Compliance and currency pass on **2026-12-06** (UTC) at commit `1cbe673`
 (workspace version 1.0.8): added quoted `created`/`updated` metadata to every
@@ -75,7 +75,7 @@ That review left 5 executable plans.
 
 | Recommended lane | Plan | Impact / remaining difficulty | Status and next action | Blockers / evidence |
 |---|---|---|---|---|
-| Parallel telemetry lane | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Medium / mixed | Ready: GPU-02 chartable sample series first. GPU-01 may run beside it. | Journal samples already exist; reports keep only aggregates. Interval configuration waits for GPU-01 and GPU-02 and must not run beside K8S-08. |
+| Parallel telemetry lane | [GPU telemetry follow-ups](features/gpu-telemetry.md) | Medium / mixed | Waiting on validation: GPU-02 chartable sample export and GPU-01 fake-host example test. | This Windows host lacks cached `acorn-cmd`, cannot reach crates.io, and cannot access WSL; GPU-01 needs a non-Windows host. GPU-03/04 wait for accepted prerequisites. |
 | Parallel validation | [Homebrew platform validation](features/homebrew-export.md) | High / low | Waiting on validation: BRW-01 macOS (blocked pending runner recheck), BRW-02 required checks, BRW-03 clean consumers (blocked on BRW-02). | v1.0.8 already merged in [MR !6](https://code.ornl.gov/research-enablement/homebrew-xylem/-/merge_requests/6); [Linux job 4543854](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543854) passed, [macOS job 4543855](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543855) manual/optional. Mac runner online at the 2026-11-13 review; credential-setting and clean-consumer evidence outstanding. |
 | Conditional delivery lane | [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) | High / medium | Blocked: qualify dedicated runner in RBK-01, then re-enable builds/publishers. | All four jobs remain unconditionally skipped. Host policy, administration access, and maintenance window unqualified. |
 | Conditional platform lane | [Windows acquisition](refactors/secure-module-acquisition.md) | Critical / low | Blocked: SEC-07 native Windows qualification and audit. | ACORN libraries are pinned at 0.8.1; its runner creation still assumes the POSIX runner socket and Linux runner image. Native host/support evidence missing. |
@@ -84,10 +84,10 @@ That review left 5 executable plans.
 
 ## Recommended execution order
 
-1. Start GPU-02 first. It exports the chartable sample series and does not
-   take the tap, runner, or schema locks. GPU-01 may run beside it. Hold
-   GPU-04 until those two phases are pruned, and hold it while K8S-08 is in
-   progress.
+1. Validate GPU-02's chartable sample export and GPU-01's example proof on a
+   non-Windows build host with resolved dependencies. Prune both after their
+   focused checks pass, then start GPU-03. Hold GPU-04 until GPU-01 and GPU-02
+   are pruned, and while K8S-08 is in progress.
 2. Run BRW-01 in parallel with disjoint repository work, then require both
    platform checks through a new tap CI change and verify clean consumers.
    The already-merged release update is not an outstanding task.

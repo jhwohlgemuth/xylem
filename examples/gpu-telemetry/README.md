@@ -29,7 +29,8 @@ cd examples/gpu-telemetry
 xylem run --no-progress
 ```
 
-Export the versioned JSON summary and a copy of the raw journal:
+Export the versioned JSON summary, a copy of the raw journal, and a chartable
+GPU sample series:
 
 ```shell
 cd examples/gpu-telemetry
@@ -59,6 +60,14 @@ the monitoring status, interval, and per-device aggregates. The copied
 - `gpu_inventory` records the stable device UUIDs, names, and total memory.
 - `gpu_sample` records one timestamped reading per GPU.
 - `gpu_monitoring_finished` records whether sampling completed cleanly.
+
+`reports/<run-id>.gpu.jsonl` contains one JSON object per GPU per sample,
+ordered by `timestamp` (Unix milliseconds) and device `index`. Each row has
+`timestamp`, journal `sequence`, `index`, `name`, `uuid`, `utilization` (a
+fraction from 0 to 1), `memory_used`, and `memory_total` (ACORN memory strings
+such as `1024MB`). Unsupported readings are `null`.
+The chart file is absent when GPU monitoring never started. Its readings cover
+the whole device, including unrelated processes on a shared host.
 
 The module also writes `output/gpu-telemetry.txt`, which contains the
 `nvidia-smi` inventory before and after the workload. That file is useful for

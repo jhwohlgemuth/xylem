@@ -13,6 +13,7 @@ use crate::util::timestamp;
 use crate::ReporterType;
 use acorn_core::time::{Milliseconds, Seconds, UnitOfTime};
 use acorn_core::validation::ValidationError;
+use acorn_core::Noul;
 use acorn_macros::With;
 use acorn_schema::hardware::Memory;
 use acorn_schema::validation::{Validate, ValidationReport};
@@ -362,6 +363,26 @@ pub struct GpuReading {
     pub utilization_percent: Option<u8>,
     /// Stable NVIDIA device UUID.
     pub uuid: String,
+}
+/// One chartable device reading projected from a journal sample and its inventory.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct GpuSampleRow {
+    /// Unix sample time in milliseconds.
+    pub timestamp: Milliseconds,
+    /// Sequence of the source journal event.
+    pub sequence: u64,
+    /// Driver enumeration index for display only.
+    pub index: u32,
+    /// Product name reported at monitoring start.
+    pub name: String,
+    /// Stable device UUID.
+    pub uuid: String,
+    /// GPU utilization as a fraction from zero to one, when supported.
+    pub utilization: Option<Noul>,
+    /// Used frame-buffer memory, when supported.
+    pub memory_used: Option<Memory>,
+    /// Total frame-buffer memory, when supported.
+    pub memory_total: Option<Memory>,
 }
 #[derive(Clone, Debug)]
 struct GpuRecovery {
@@ -1539,6 +1560,54 @@ impl RunJournal {
     pub fn read(path: impl AsRef<Path>) -> Result<RunSummary, JournalError> {
         RunSummary::try_from(path.as_ref())
     }
+    /// Project monitored samples into chart rows, or return `None` when monitoring never started.
+    ///
+    /// A malformed final fragment without a trailing newline is ignored, as in [`Self::read`].
+    pub fn gpu_sample_series(path: impl AsRef<Path>) -> Result<Option<Vec<GpuSampleRow>>, JournalError> {
+        read_records(path.as_ref()).and_then(|records| {
+            RunSummary::try_from(records.clone()).and_then(|summary| match summary.gpu_monitoring {
+                | None => Ok(None),
+                | Some(_) => {
+                    let mut inventory = BTreeMap::<String, GpuDevice>::new();
+                    let mut rows = Vec::new();
+                    for record in records {
+                        match record.event {
+                            | JournalEvent::GpuInventory { devices } => {
+                                inventory.extend(devices.into_iter().map(|device| (device.uuid.clone(), device)));
+                            }
+                            | JournalEvent::GpuSample { readings } => {
+                                for reading in readings {
+                                    let device = inventory
+                                        .get(&reading.uuid)
+                                        .ok_or_else(|| JournalError::Invalid("GPU sample does not match the recorded inventory".to_string()))?;
+                                    let utilization = reading
+                                        .utilization_percent
+                                        .map(|value| {
+                                            Noul::new(f64::from(value) / 100.0)
+                                                .map_err(|_| JournalError::Invalid("GPU utilization exceeds 100 percent".to_string()))
+                                        })
+                                        .transpose()?;
+                                    rows.push(GpuSampleRow {
+                                        timestamp: Milliseconds::new(record.timestamp),
+                                        sequence: record.sequence,
+                                        index: device.index,
+                                        name: device.name.clone(),
+                                        uuid: reading.uuid,
+                                        utilization,
+                                        memory_used: reading.memory_used_mib.map(|value| Memory::mb(value as f64)),
+                                        memory_total: device.memory_total_mib.map(|value| Memory::mb(value as f64)),
+                                    });
+                                }
+                            }
+                            | _ => {}
+                        }
+                    }
+                    rows.sort_by(|left, right| (left.timestamp, left.index, left.sequence).cmp(&(right.timestamp, right.index, right.sequence)));
+                    Ok(Some(rows))
+                }
+            })
+        })
+    }
     fn append(&self, event: JournalEvent) -> Result<(), JournalError> {
         self.sink
             .lock()
@@ -2105,39 +2174,42 @@ impl TryFrom<&Path> for RunSummary {
     type Error = JournalError;
 
     fn try_from(path: &Path) -> Result<Self, Self::Error> {
-        File::open(path).map_err(JournalError::from).and_then(|file| {
-            let mut reader = BufReader::new(file);
-            let mut records = Vec::new();
-            let mut line_number = 0usize;
-            let mut reading = true;
-            let mut result = Ok(());
-            while reading && result.is_ok() {
-                let mut bytes = Vec::new();
-                match reader.read_until(b'\n', &mut bytes) {
-                    | Ok(0) => reading = false,
-                    | Ok(_) => {
-                        line_number = line_number.saturating_add(1);
-                        let complete = bytes.last() == Some(&b'\n');
-                        if complete {
+        read_records(path).and_then(Self::try_from)
+    }
+}
+fn read_records(path: &Path) -> Result<Vec<JournalRecord>, JournalError> {
+    File::open(path).map_err(JournalError::from).and_then(|file| {
+        let mut reader = BufReader::new(file);
+        let mut records = Vec::new();
+        let mut line_number = 0usize;
+        let mut reading = true;
+        let mut result = Ok(());
+        while reading && result.is_ok() {
+            let mut bytes = Vec::new();
+            match reader.read_until(b'\n', &mut bytes) {
+                | Ok(0) => reading = false,
+                | Ok(_) => {
+                    line_number = line_number.saturating_add(1);
+                    let complete = bytes.last() == Some(&b'\n');
+                    if complete {
+                        bytes.pop();
+                        if bytes.last() == Some(&b'\r') {
                             bytes.pop();
-                            if bytes.last() == Some(&b'\r') {
-                                bytes.pop();
-                            }
-                        }
-                        match serde_json::from_slice::<JournalRecord>(&bytes) {
-                            | Ok(record) => records.push(record),
-                            | Err(_) if !complete => reading = false,
-                            | Err(error) => {
-                                result = Err(JournalError::Invalid(format!("record {line_number} is not valid JSON: {error}")));
-                            }
                         }
                     }
-                    | Err(why) => result = Err(JournalError::from(why)),
+                    match serde_json::from_slice::<JournalRecord>(&bytes) {
+                        | Ok(record) => records.push(record),
+                        | Err(_) if !complete => reading = false,
+                        | Err(error) => {
+                            result = Err(JournalError::Invalid(format!("record {line_number} is not valid JSON: {error}")));
+                        }
+                    }
                 }
+                | Err(why) => result = Err(JournalError::from(why)),
             }
-            result.and_then(|()| <Self as TryFrom<Vec<JournalRecord>>>::try_from(records))
-        })
-    }
+        }
+        result.map(|()| records)
+    })
 }
 impl TryFrom<PathBuf> for RunSummary {
     type Error = JournalError;

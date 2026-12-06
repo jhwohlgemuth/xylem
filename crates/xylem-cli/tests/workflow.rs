@@ -2048,6 +2048,88 @@ fn test_gpu_telemetry_example_plans_monitoring_without_host_probe() {
 }
 #[cfg(not(target_os = "windows"))]
 #[test]
+fn test_gpu_telemetry_example_records_samples_and_aggregates() {
+    let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(Path::parent)
+        .expect("CLI crate should be inside the workspace");
+    let example = workspace.join("examples/gpu-telemetry");
+    let test_root = std::env::temp_dir().join(format!("xylem-gpu-example-{}", std::process::id()));
+    let bin = test_root.join("bin");
+    let reports = test_root.join("reports");
+    let artifacts = test_root.join("artifacts");
+    create_dir_all(&bin).expect("create fake GPU tool directory");
+    write_fake_nvidia_smi(&bin);
+    let python = bin.join("python3");
+    write(&python, "#!/bin/sh\nsleep 2\n").expect("write fake CUDA workload");
+    let mut permissions = python.metadata().expect("inspect fake workload").permissions();
+    permissions.set_mode(0o755);
+    std::fs::set_permissions(&python, permissions).expect("make fake workload executable");
+    let path = std::env::join_paths(core::iter::once(bin).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())))
+        .expect("construct fake GPU PATH");
+    let output = xylem_command()
+        .current_dir(&example)
+        .env("PATH", path)
+        .args([
+            "run",
+            "--offline",
+            "--no-progress",
+            "--artifact-output",
+            artifacts.to_str().expect("UTF-8 artifact path"),
+            "--reporter",
+            "json",
+            "--report-output",
+            reports.to_str().expect("UTF-8 report path"),
+        ])
+        .output()
+        .expect("run GPU telemetry example");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let files = read_dir(&reports)
+        .expect("read GPU example reports")
+        .map(|entry| entry.expect("report entry").path())
+        .collect::<Vec<_>>();
+    let report = files
+        .iter()
+        .find(|path| path.extension().is_some_and(|extension| extension == "json"))
+        .expect("JSON summary");
+    let journal = files
+        .iter()
+        .find(|path| path.to_string_lossy().ends_with(".journal.jsonl"))
+        .expect("raw journal");
+    let series = files
+        .iter()
+        .find(|path| path.to_string_lossy().ends_with(".gpu.jsonl"))
+        .expect("GPU chart series");
+    let summary: xylem_lib::journal::RunSummary =
+        serde_json::from_slice(&read(report).expect("read example summary")).expect("valid example summary");
+    let monitoring = summary.gpu_monitoring.expect("GPU monitoring summary");
+    assert_eq!(monitoring.status, xylem_lib::journal::GpuMonitoringStatus::Complete);
+    assert_eq!(monitoring.devices.len(), 1);
+    assert!(monitoring.devices[0].samples >= 2);
+    assert_eq!(monitoring.devices[0].utilization_percent.as_ref().map(|metric| metric.average), Some(50));
+    let records = read_to_string(journal).expect("read example journal");
+    assert!(records.lines().any(|line| line.contains("\"event\":\"gpu_sample\"")));
+    let rows = read_to_string(series)
+        .expect("read GPU chart series")
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).expect("valid GPU chart row"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        rows.len(),
+        usize::try_from(monitoring.devices[0].samples).expect("sample count fits usize")
+    );
+    assert!(rows.iter().all(|row| {
+        row["uuid"] == "GPU-test"
+            && row["utilization"] == 0.5
+            && row["memory_used"] == "1024MB"
+            && row["memory_total"] == "8192MB"
+            && row["timestamp"].is_u64()
+    }));
+    assert!(artifacts.join("gpu-telemetry.txt").exists());
+    remove_dir_all(test_root).expect("remove GPU example fixture");
+}
+#[cfg(not(target_os = "windows"))]
+#[test]
 fn test_memory_aware_policy_rejection_is_terminal_and_not_retried() {
     let test_root = std::env::temp_dir().join(format!("xylem-memory-policy-rejection-{}", std::process::id()));
     let attempts = test_root.join("attempts.log");

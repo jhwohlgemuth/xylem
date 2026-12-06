@@ -254,6 +254,73 @@ fn test_gpu_monitoring_aggregates_samples_by_uuid() {
     remove_file(path).expect("remove journal");
 }
 #[test]
+fn test_gpu_sample_series_exports_chart_rows() {
+    let path = path("gpu-series");
+    let journal = RunJournal::create(path.clone(), metadata("run-gpu-series"), Vec::new(), Vec::new()).expect("create journal");
+    assert_eq!(RunJournal::gpu_sample_series(&path).expect("unmonitored series"), None);
+    journal.start_gpu_monitoring(Milliseconds::new(1000)).expect("start monitoring");
+    journal
+        .record_gpu_inventory(vec![
+            GpuDevice {
+                index: 1,
+                name: "Second GPU".to_string(),
+                memory_total_mib: None,
+                uuid: "GPU-b".to_string(),
+            },
+            GpuDevice {
+                index: 0,
+                name: "First GPU".to_string(),
+                memory_total_mib: Some(8192),
+                uuid: "GPU-a".to_string(),
+            },
+        ])
+        .expect("record inventory");
+    journal
+        .record_gpu_sample(vec![
+            GpuReading {
+                memory_used_mib: None,
+                utilization_percent: None,
+                uuid: "GPU-b".to_string(),
+            },
+            GpuReading {
+                memory_used_mib: Some(1024),
+                utilization_percent: Some(25),
+                uuid: "GPU-a".to_string(),
+            },
+        ])
+        .expect("record sample");
+    journal.finish_gpu_monitoring(None).expect("finish monitoring");
+    journal.finish(FinalStatus::Succeeded, None).expect("finish run");
+    let records = read_records(&path).expect("read journal records");
+    let sample = records
+        .iter()
+        .find(|record| matches!(&record.event, JournalEvent::GpuSample { .. }))
+        .expect("sample event");
+    let rows = RunJournal::gpu_sample_series(&path).expect("project series").expect("monitored series");
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].timestamp, Milliseconds::new(sample.timestamp));
+    assert_eq!(rows[0].sequence, sample.sequence);
+    assert_eq!(rows[0].index, 0);
+    assert_eq!(rows[0].name, "First GPU");
+    assert_eq!(rows[0].uuid, "GPU-a");
+    assert_eq!(rows[0].utilization, Some(Noul::new(0.25).expect("valid utilization")));
+    assert_eq!(rows[0].memory_used, Some(Memory::mb(1024.0)));
+    assert_eq!(rows[0].memory_total, Some(Memory::mb(8192.0)));
+    let first = serde_json::to_value(&rows[0]).expect("serialize chart row");
+    assert_eq!(first["timestamp"], sample.timestamp);
+    assert_eq!(first["utilization"], 0.25);
+    assert_eq!(first["memory_used"], "1024MB");
+    assert_eq!(first["memory_total"], "8192MB");
+    let second = serde_json::to_value(&rows[1]).expect("serialize unsupported metrics");
+    assert_eq!(second["uuid"], "GPU-b");
+    assert_eq!(second["utilization"], serde_json::Value::Null);
+    assert_eq!(second["memory_used"], serde_json::Value::Null);
+    assert_eq!(second["memory_total"], serde_json::Value::Null);
+    let summary = RunJournal::read(&path).expect("recover summary");
+    assert_eq!(summary.gpu_monitoring.expect("monitoring summary").devices[0].samples, 1);
+    remove_file(path).expect("remove journal");
+}
+#[test]
 fn test_gpu_monitoring_recovers_unavailable_and_interrupted_states() {
     let unavailable_path = path("gpu-unavailable");
     let unavailable =

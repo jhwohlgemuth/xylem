@@ -89,7 +89,14 @@ second and the summary includes per-device sample counts, average and peak
 utilization, and average and peak frame-buffer memory usage. A missing or
 invalid initial `nvidia-smi` query prevents module execution; a later sampling
 failure marks monitoring as degraded without changing an otherwise successful
-workflow result. Diagnostics remain on standard error, so `--reporter json` can be
+workflow result. With `--report-output`, Xylem also writes `<run-id>.gpu.jsonl`:
+one row per device per sample, ordered by timestamp and device index. Each row
+contains `timestamp` (Unix milliseconds), journal `sequence`, device `index`,
+`name`, `uuid`, `utilization` (a fraction from 0 to 1), `memory_used`, and
+`memory_total` (ACORN memory strings such as `1024MB`). Unsupported
+metrics are `null`; a run without GPU monitoring has no GPU chart file. These
+readings cover the device, including unrelated host processes. Diagnostics
+remain on standard error, so `--reporter json` can be
 piped without tracing text corrupting the document. A required module failure
 finalizes the journal as failed, stops admitting new inputs, leaves work that
 was never admitted as `not_started`, and returns a non-zero status after the

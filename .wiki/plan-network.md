@@ -48,11 +48,12 @@ are not queued dependencies of Kubernetes worker/schema work.
 - [Rootless BuildKit runner](refactors/rootless-buildkit-runner.md) owns the
   dedicated runner security boundary and phased re-enablement of four
   temporarily skipped sandbox image jobs.
-- [GPU telemetry follow-ups](features/gpu-telemetry.md) owns the chartable
-  sample series first, then example proof, TUI projection, and the next
-  plan/summary schema versions for a bounded interval. GPU-02 does not
-  allocate a schema version. GPU-05 stays blocked on a captured `rocm-smi`
-  fixture.
+- [GPU telemetry follow-ups](features/gpu-telemetry.md) has implemented the
+  GPU-02 chartable sample projection and GPU-01 example proof, both awaiting
+  focused validation on a non-Windows build host with resolved dependencies.
+  GPU-02 does not allocate a schema version. GPU-03 and GPU-04 wait for their
+  prerequisite phases to be accepted. GPU-05 stays blocked on a captured
+  `rocm-smi` fixture.
 
 ## Shared integration boundaries
 

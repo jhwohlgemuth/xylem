@@ -3,12 +3,12 @@ type: Plan
 title: "Finish GPU telemetry for real host use"
 description: "Export a chartable NVIDIA sample series first, then prove the example, show that series in the TUI, and accept a bounded sampling interval."
 created: "2026-12-06T02:01:47Z"
-updated: "2026-12-06T02:01:47Z"
+updated: "2026-12-06T02:39:22Z"
 difficulty: mixed
 impact: medium
 package: [xylem-lib, xylem-cli, xylem-tui]
 tags: [feature, gpu, telemetry, journal, tui, nvidia]
-status: planned
+status: waiting-on-validation
 priority: next
 execution: phased
 phase_budget_hours: 5
@@ -20,15 +20,23 @@ Make the existing NVIDIA monitor easier to use and easier to trust, without turn
 
 # Current evidence
 
+At `df3b08d`, GPU-02's journal projection and JSONL export, and GPU-01's
+non-Windows fake-host example test are implemented in the working tree. The
+new tests have not run: this Windows environment cannot resolve `acorn-cmd`
+from its offline Cargo cache, crates.io DNS lookup fails, and WSL access is
+denied. `rustfmt` and `git diff --check` pass. Keep both phases pending until
+their focused tests pass on a host with dependencies (and a non-Windows host
+for GPU-01). Implementation alone is not acceptance evidence.
+
 Rechecked on 2026-12-05 against the working tree, including uncommitted example and schema edits. `cargo check --workspace --all-targets` passed after the crates.io ACORN 0.8.1 switch. The GPU example dry-run test passed. The later full nextest run was killed after hanging on two local HTTP configuration tests; it is not acceptance evidence for this plan.
 
 - Monitoring starts only from `--gpu-monitor` or `options.gpu_monitor`. Sandbox mode rejects that option. `verify_resources` does not inspect GPU requests.
 - `GPU_SAMPLE_INTERVAL_MS` is 1000. Execution-plan schemas v8 through v15 pin that constant. Run-summary schemas v8 through v10 already say 1000. The working tree corrects v11 through v14, which had said 1100. That correction is not a new schema version.
 - `GpuMonitor` shells out to `nvidia-smi`, journals inventory plus readings, and aggregates by UUID. `JournalRecord.timestamp` is the sample time. `GpuReading` has no timestamp of its own.
-- The console summary and `RunSummary.gpu_monitoring` expose status, interval, and per-device average and maximum. `GpuRecovery::sample` folds each reading into those aggregates and drops the series. `--report-output` copies the journal and does not write a per-sample chart file.
+- The console summary and `RunSummary.gpu_monitoring` expose status, interval, and per-device average and maximum. `GpuRecovery::sample` folds each reading into those aggregates; the new journal projection recovers chart rows from the original records. `--report-output` now writes a GPU JSONL series when monitoring started, pending validation.
 - A Windows example run on 2026-12-03 (`3OmwG898Xg`) printed only those aggregates: 6 samples, utilization avg 29%, max 40%. The journal for that run still holds the `gpu_sample` events.
 - The TUI system tab charts `metrics.jsonl`. It does not read `gpu_monitoring`.
-- POSIX CLI tests cover a missing `nvidia-smi` and a fake successful probe. Windows has no equivalent. The uncommitted `examples/gpu-telemetry/` example has a dry-run test only.
+- POSIX CLI tests cover a missing `nvidia-smi` and a fake successful probe. Windows has no equivalent. The checked-in `examples/gpu-telemetry/` example has a dry-run test and a new unvalidated non-Windows fake-host test.
 - `unsafe_code` is forbidden, so an NVML binding is out of scope.
 - Execution plans are schema 15. Journals and summaries are schema 14 (`JOURNAL_SCHEMA_VERSION`). `docs/src/architecture.md` still says journal schema 13; GPU-04 corrects that sentence when it allocates the next versions.
 
@@ -40,7 +48,7 @@ Rechecked on 2026-12-05 against the working tree, including uncommitted example 
 
 ## The chart file is a journal projection
 
-GPU-02 does not sample again and does not change schema 14. With `--report-output`, a monitored run writes `<run-id>.gpu.jsonl`: one JSON object per device per sample, ordered by `timestamp_ms` and then device `index`. Each object has `timestamp_ms`, `sequence`, `index`, `name`, `uuid`, `utilization_percent`, `memory_used_mib`, and `memory_total_mib`. Time and sequence come from the journal record. Name, index, and total memory come from the inventory event. An unsupported utilization or memory reading stays null. Monitoring that never starts writes no file. Dry-run writes no file and does not call `nvidia-smi`. The summary and console aggregate stay as they are. The one-second interval is unchanged, so a spike shorter than that interval is flattened into the sample that caught it.
+GPU-02 does not sample again and does not change schema 14. With `--report-output`, a monitored run writes `<run-id>.gpu.jsonl`: one JSON object per device per sample, ordered by `timestamp` and then device `index`. Each object has `timestamp` (ACORN `Milliseconds`), `sequence`, `index`, `name`, `uuid`, `utilization` (ACORN `Noul`, a fraction from 0 to 1), `memory_used`, and `memory_total` (ACORN `Memory`). Time and sequence come from the journal record. Name, index, and total memory come from the inventory event. An unsupported utilization or memory reading stays null. Monitoring that never starts writes no file. Dry-run writes no file and does not call `nvidia-smi`. The summary and console aggregate stay as they are. The one-second interval is unchanged, so a spike shorter than that interval is flattened into the sample that caught it.
 
 ## The interval is configuration, with a floor
 
@@ -82,24 +90,24 @@ GPU-02 is the first phase to start. It does not allocate a schema version. GPU-0
 
 ## GPU-02 - Export a chartable GPU sample series
 
-- Status: ready
+- Status: waiting-on-validation
 - Budget: 5 active hours maximum
 - Prerequisites: none
 - Exact write set: `crates/xylem-lib/src/journal/mod.rs`, `crates/xylem-lib/src/journal/tests/mod.rs`, `crates/xylem-cli/src/commands/run/reporting.rs`, `crates/xylem-cli/src/commands/run/tests/mod.rs`, `docs/src/cli-reference.md`, `docs/src/examples.md`, `examples/gpu-telemetry/README.md`
 - Primary integration lock: run reporting
-- Outcome: With `--report-output`, a monitored run writes `<run-id>.gpu.jsonl` with one object per device per sample (`timestamp_ms`, `sequence`, `index`, `name`, `uuid`, `utilization_percent`, `memory_used_mib`, `memory_total_mib`), ordered by time then index. Unsupported metrics stay null. The summary aggregates are unchanged, and a run without monitoring writes no chart file.
-- Focused validation: `cargo nextest run -p xylem-lib --lib journal::tests::test_gpu_sample_series_exports_chart_rows`
+- Outcome: With `--report-output`, a monitored run writes `<run-id>.gpu.jsonl` with one object per device per sample (`timestamp`, `sequence`, `index`, `name`, `uuid`, `utilization`, `memory_used`, `memory_total`), ordered by time then index. The typed values serialize as Unix milliseconds, a fractional utilization, and ACORN memory strings. Unsupported metrics stay null. The summary aggregates are unchanged, and a run without monitoring writes no chart file.
+- Focused validation: `cargo nextest run -p xylem-lib --lib journal::tests::test_gpu_sample_series_exports_chart_rows` and `cargo nextest run -p xylem-cli --test workflow test_gpu_telemetry_example_records_samples_and_aggregates` on a non-Windows host
 - Handoff: Record the filename and row fields, prune GPU-02, and mark GPU-03 ready.
 
 ## GPU-01 - Prove the example against a fake nvidia-smi
 
-- Status: ready
+- Status: waiting-on-validation
 - Budget: 5 active hours maximum
 - Prerequisites: `examples/gpu-telemetry/.xylem.jsonc`, `examples/gpu-telemetry/module/run.sh`, and `crates/xylem-cli/examples/gpu-telemetry.rs` are present.
 - Exact write set: `crates/xylem-cli/tests/workflow.rs`
 - Primary integration lock: CLI tests
 - Outcome: On non-Windows hosts, the example runs under the existing fake `nvidia-smi`, records samples, and reports aggregates. The test does not require a GPU.
-- Focused validation: `cargo nextest run -p xylem-cli --test workflow test_gpu_telemetry`
+- Focused validation: `cargo nextest run -p xylem-cli --test workflow test_gpu_telemetry_example_records_samples_and_aggregates` on a non-Windows host
 - Handoff: Record the test name, prune GPU-01, and leave GPU-04 planned.
 
 ## GPU-03 - Show stored GPU evidence in the TUI
@@ -136,3 +144,11 @@ GPU-02 is the first phase to start. It does not allocate a schema version. GPU-0
 - Handoff: Record the fixture source and host tool version, then retire the plan if every acceptance criterion has passed.
 
 Every phase also owns this plan, `.wiki/features/index.md`, `.wiki/index.md`, `.wiki/plan-network.md`, and `.wiki/parallel-execution.md` for serialized lifecycle reconciliation.
+
+## Handoff
+
+- Verified baseline: clean `df3b08d`; schema 14 journal records retain GPU inventory and timestamped samples.
+- Changed files: `crates/xylem-lib/src/journal/mod.rs`, `crates/xylem-lib/src/journal/tests/mod.rs`, `crates/xylem-cli/src/commands/run/reporting.rs`, `crates/xylem-cli/tests/workflow.rs`, `docs/src/cli-reference.md`, `docs/src/examples.md`, `examples/gpu-telemetry/README.md`, and this plan's coordination entries.
+- Validation run: `rustfmt` and `git diff --check` pass. Offline Cargo fails resolving `acorn-cmd`; online Cargo cannot resolve crates.io. WSL is denied. The non-Windows example test could not run on this Windows host.
+- Remaining evidence: compile and pass the focused GPU-02 journal test and GPU-01 end-to-end example test; verify the report directory has the chart file for monitored runs and none for unmonitored runs.
+- Next action: on a non-Windows build host with resolved dependencies, run the two focused tests, repair any failures within these write sets, then prune GPU-02/GPU-01 and mark GPU-03 ready.

@@ -115,7 +115,8 @@ cargo run --example gpu-telemetry
 
 The console report lists the monitoring status and per-device average and peak
 utilization and frame-buffer memory. Add `--reporter json --report-output
-reports` to export the versioned summary and the raw journal. The journal keeps
+reports` to export the versioned summary, raw journal, and chartable
+`<run-id>.gpu.jsonl` sample series. The journal keeps
 one timestamped `gpu_sample` per second, while the summary aggregates the whole
 run. Readings are device-wide, so shared hosts include activity from unrelated
 processes. Monitoring is NVIDIA-only, uses a fixed one-second interval, and is

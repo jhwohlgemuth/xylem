@@ -54,9 +54,11 @@ its write set remains disjoint from CI and documentation integration.
 
 ### Lane E: GPU telemetry
 
-- [GPU-02](features/gpu-telemetry.md): chartable sample series. Start this
-  first. Its write set does not include `crates/xylem-cli/tests/workflow.rs`.
-- [GPU-01](features/gpu-telemetry.md): example proof. It may run beside GPU-02.
+- [GPU-02](features/gpu-telemetry.md): chartable sample series implemented;
+  awaiting focused validation. Its write set does not include
+  `crates/xylem-cli/tests/workflow.rs`.
+- [GPU-01](features/gpu-telemetry.md): fake-host example proof implemented;
+  awaiting focused non-Windows validation.
 - [GPU-03](features/gpu-telemetry.md): TUI projection after GPU-02.
 - [GPU-04](features/gpu-telemetry.md): bounded interval and schema v16/v15 after
   GPU-01 and GPU-02, and only while K8S-08 is not in progress.
@@ -71,8 +73,8 @@ its write set remains disjoint from CI and documentation integration.
 | BRW-01 | Tap validation | Blocked until runner availability is reverified and the current formula commit is pinned; runner 54626 was online at the 2026-11-13 review. |
 | APO-01 | A/P/O measurement evidence | Blocked until rollout, corpus, and credentials are supplied. |
 | K8S-01 | Kubernetes deployment assumptions | Blocked until operator demand, cluster, storage, and image owner are supplied. |
-| GPU-02 | Run reporting | Ready. Highest-priority GPU phase. Do not share `crates/xylem-cli/tests/workflow.rs` with GPU-01. |
-| GPU-01 | CLI tests | Ready when `examples/gpu-telemetry/` is present. May run beside GPU-02. |
+| GPU-02 | Run reporting | Waiting on focused journal and CLI validation with resolved Cargo dependencies. |
+| GPU-01 | CLI tests | Waiting on the fake-host example test on a non-Windows build host with resolved Cargo dependencies. |
 | GPU-05 | GPU provider | Blocked until a captured `rocm-smi` fixture is supplied. |
 
 The process adapter uses the published ACORN 0.8.1 crates pinned from crates.io.

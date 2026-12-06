@@ -1,11 +1,11 @@
 use super::failure::CANCELLED_EXIT_CODE;
 use super::progress::WorkflowProgress;
 use super::RunFailure;
-use std::fs::{copy, create_dir_all};
-use std::io::{self, Write};
+use std::fs::{copy, create_dir_all, File};
+use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use xylem_lib::execution::{DispatchOutcome, DispatchReport, DispatchStopReason};
-use xylem_lib::journal::{FinalStatus, RunJournal, RunStopReason};
+use xylem_lib::journal::{FinalStatus, JournalError, RunJournal, RunStopReason};
 use xylem_lib::outcome::WorkflowOutcome;
 use xylem_lib::plan::ExecutionPlan;
 use xylem_lib::run::store::Bundle;
@@ -81,6 +81,12 @@ pub(super) fn finalize(context: ReportContext<'_>, dispatched: Result<DispatchRe
                     | None => RunFailure::new(exitcode::IOERR, format!("export execution journal — {why}")),
                 });
             }
+            if let Err(why) = export_gpu_samples(context.journal_path, directory, context.id) {
+                primary_failure = Some(match primary_failure {
+                    | Some(failure) => failure.with_secondary(format!("export GPU sample series - {why}")),
+                    | None => RunFailure::new(exitcode::IOERR, format!("export GPU sample series - {why}")),
+                });
+            }
         }
         if should_write_journal_location(&selected) {
             let stderr = io::stderr();
@@ -103,6 +109,23 @@ pub(super) fn finalize(context: ReportContext<'_>, dispatched: Result<DispatchRe
         | Some(failure) => Err(failure),
         | None => Ok(()),
     }
+}
+fn export_gpu_samples(journal_path: &Path, directory: &Path, id: &str) -> Result<(), JournalError> {
+    RunJournal::gpu_sample_series(journal_path).and_then(|series| match series {
+        | None => Ok(()),
+        | Some(rows) => File::create(directory.join(format!("{id}.gpu.jsonl")))
+            .map_err(JournalError::from)
+            .and_then(|file| {
+                let mut writer = BufWriter::new(file);
+                rows.iter()
+                    .try_for_each(|row| {
+                        serde_json::to_writer(&mut writer, row)
+                            .map_err(JournalError::from)
+                            .and_then(|()| writer.write_all(b"\n").map_err(JournalError::from))
+                    })
+                    .and_then(|()| writer.flush().map_err(JournalError::from))
+            }),
+    })
 }
 impl WorkflowDispatchReport for DispatchReport<WorkflowOutcome> {
     fn failure(&self) -> Option<RunFailure> {
