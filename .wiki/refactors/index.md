@@ -1,9 +1,9 @@
 # Refactor Plans
 
-## Planned
+## Ready
 
-- [Rootless BuildKit runner](rootless-buildkit-runner.md) - Blocked on host administration/maintenance access; qualify a dedicated runner before restoring the four skipped jobs.
+- [Dependency gate and Windows acquisition](secure-module-acquisition.md) - Make `make audit` pass again, fix local OCI paths on Windows, and qualify acquisition there.
 
-## Waiting on validation
+## Blocked
 
-- [Windows acquisition qualification](secure-module-acquisition.md) - Only SEC-07 remains: native Windows runner support/host and accepted audit evidence are missing.
+- [Rootless BuildKit runner](rootless-buildkit-runner.md) - Qualify a dedicated runner, then restore the four skipped image jobs.

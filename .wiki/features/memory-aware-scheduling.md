@@ -2,13 +2,13 @@
 type: Plan
 title: "Validate memory-aware scheduling for the A/P/O rollout"
 description: "Run the remaining credentialed A/P/O holdout gate before enabling concurrent production admission for that workflow."
-created: "2026-12-06T02:01:47Z"
-updated: "2026-12-06T02:01:47Z"
+created: "2026-09-24"
+updated: "2026-12-22"
 difficulty: low
 impact: high
 package: [xylem-lib, xylem-cli]
 tags: [feature, scheduler, memory, resources, telemetry, concurrency, validation]
-status: waiting-on-validation
+status: blocked
 execution: phased
 phase_budget_hours: 5
 ---
@@ -22,10 +22,9 @@ concurrent holdout measurements pass.
 
 # Current evidence
 
-Runtime schema, retained evidence, measurement wrapper, and repository history
-rechecked on 2026-11-13 against clean committed tree `e3f0e09`.
-The full library suite passed (336 passed, two ignored); no credentialed
-measurement was run and no operator rollout approval was inferred.
+Rechecked on 2026-12-22 at `89d7472`: the measurement wrapper is checked in, no
+`tools/memory-spike/evidence/apo-rollout/` directory exists, and no rollout
+decision is recorded. No credentialed measurement was run.
 
 - The pure fixed-point estimator and FIFO admission queue are implemented.
 - `options.memory` validation, deterministic input sizing, fixed-batch fallback,

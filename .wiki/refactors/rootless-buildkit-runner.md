@@ -2,13 +2,13 @@
 type: Plan
 title: "Restore rootless BuildKit sandbox image delivery"
 description: "Provision a narrowly confined BuildKit runner, validate sandbox image builds, and restore protected publication."
-created: "2026-12-06T02:01:47Z"
-updated: "2026-12-06T02:01:47Z"
+created: "2026-11-04"
+updated: "2026-12-22"
 difficulty: medium
 impact: high
 package: [ci, sandbox-runner]
 tags: [buildkit, rootless, seccomp, gitlab-runner, containers, release]
-status: planned
+status: blocked
 execution: phased
 phase_budget_hours: 5
 ---
@@ -21,8 +21,8 @@ namespace operations required by rootless BuildKit.
 
 # Current evidence
 
-Repository CI and history rechecked on 2026-11-13 at clean baseline
-`e3f0e09`; the original failure is preserved in GitLab job
+Repository CI and history rechecked on 2026-12-22 at `89d7472`: all four jobs
+still start with `when: never`. The original failure is preserved in GitLab job
 [4503475](https://code.ornl.gov/research-enablement/xylem/-/jobs/4503475).
 
 - `build-geospatial-sandbox-workload`, `build-sandbox-runner`,

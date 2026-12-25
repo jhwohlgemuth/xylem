@@ -2,13 +2,13 @@
 type: Plan
 title: "Require Homebrew platform validation"
 description: "Qualify macOS and require both tap jobs after the v1.0.8 publication, then verify consumer installation and upgrade."
-created: "2026-12-06T02:01:47Z"
-updated: "2026-12-06T02:01:47Z"
+created: "2026-09-18"
+updated: "2026-12-22"
 difficulty: low
 impact: high
 package: [workspace, xylem-cli]
 tags: [homebrew, release, distribution, os:macos, os:linux, packaging]
-status: waiting-on-validation
+status: blocked
 execution: phased
 phase_budget_hours: 5
 ---
@@ -20,27 +20,29 @@ and finish consumer install/upgrade qualification of the published formula.
 
 # Current evidence
 
-Reviewed on 2026-11-13 at clean Xylem baseline `e3f0e09`; rechecked on
-2026-12-06 against workspace version 1.0.8 and live read-only GitLab API results.
+Rechecked on 2026-12-22 at `89d7472`, workspace version 1.0.8. The tap's merge
+request, pipeline, and commit lists show nothing newer than the v1.0.8 release.
+Job, runner, formula, and live tap CI details could not be refreshed: GitLab
+began returning HTTP 403 (source network restricted) during the review. Those
+details below date from 2026-12-06 or earlier.
 
 - [Tap merge request !6](https://code.ornl.gov/research-enablement/homebrew-xylem/-/merge_requests/6)
   published v1.0.8 and merged at `651d6046376841c7488a8fd8045b8f8e40567fc6`.
   The [main formula](https://code.ornl.gov/research-enablement/homebrew-xylem/-/blob/main/Formula/xylem.rb)
   selects the immutable `xylem-cli-1.0.8.crate` archive with its SHA-256
   (`9c48da652a62acabe60f96cf19d1d744e98c20d56301d38517f89fd62a24b95a`).
-  Obsolete v1.0.3/!2 activation and merge tasks are removed.
 - [Pipeline 1055431](https://code.ornl.gov/research-enablement/homebrew-xylem/-/pipelines/1055431)
   passed its required [Linux job 4543854](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543854).
   Its [macOS job 4543855](https://code.ornl.gov/research-enablement/homebrew-xylem/-/jobs/4543855)
   remains manual with `allow_failure: true`; pipeline success does not qualify macOS.
-- Both `scripts/homebrew/tap.gitlab-ci.yml` and live tap `main` retain those
-  optional macOS settings. Recheck runner availability before execution; the
+- `scripts/homebrew/tap.gitlab-ci.yml` still marks macOS `when: manual` and
+  `allow_failure: true` (2026-12-22); live tap `main` did on 2026-12-06.
+  Recheck runner availability before execution; the
   2026-11-13 review observed runner 54626 (`RE Runner (macbook)`) online and idle.
 - Formula generation, release prerequisites, and tag-only publication are
   implemented; all seven `xtask` tests passed at the 2026-11-13 review.
   `README.md` already publishes the tap/install commands; `CONTRIBUTING.md` and
-  `scripts/homebrew/README.md` describe release operation. Do not recreate this
-  completed documentation work.
+  `scripts/homebrew/README.md` describe release operation.
 - Clean consumer installs/upgrades on both platforms and credential-setting
   qualification were not repeated. Protected/scoped publisher settings must
   be verified without reading or retaining secret values.
@@ -54,7 +56,8 @@ Reviewed on 2026-11-13 at clean Xylem baseline `e3f0e09`; rechecked on
 
 # Dependencies and ordering
 
-BRW-01 validates the current published formula on the online Mac runner.
+BRW-01 validates the current published formula on the Mac runner once its
+availability is reconfirmed.
 BRW-02 makes both jobs required through a new CI change; the release formula
 has already merged. BRW-03 records clean consumer behavior and only updates
 existing installation guidance if verification reveals a correction.
