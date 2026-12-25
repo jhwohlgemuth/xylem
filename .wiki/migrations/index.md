@@ -1,5 +1,3 @@
 # Migration Plans
 
-## Planned
-
-No migrations are currently planned.
+No migrations are planned.

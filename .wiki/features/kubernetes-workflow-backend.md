@@ -3,7 +3,7 @@ type: Plan
 title: "Add an explicit Kubernetes workflow execution backend"
 description: "Submit one complete Xylem run as a Kubernetes Job with a shared PVC, reconnectable lifecycle commands, durable run evidence, and a versioned runner contract."
 created: "2026-09-30"
-updated: "2026-12-22"
+updated: "2026-12-24"
 difficulty: high
 impact: critical
 package: [xylem-lib, xylem-cli, workspace]
@@ -111,6 +111,12 @@ still need owner-provided evidence before implementation starts.
 - OCI, OpenShell, and Docker Sandbox providers now distinguish the outer
   isolation session from application containers. Kubernetes target types must
   remain separate from `ContainerEnvironment` and sandbox provider policy.
+- Run IDs are ten characters from `nanoid`'s `SAFE` alphabet
+  (`crates/xylem-cli/src/commands/run/preparation.rs`), which includes uppercase
+  letters, `_`, and `-`. Such an ID is not always a valid label value, because
+  one can start or end with `_` or `-`, and it is not a valid DNS name.
+- Nothing in Xylem stops a command inside a container when its client process is
+  killed, so local cancellation does not prove in-Pod cleanup.
 - No Kubernetes target/profile/protocol module, kube client dependency,
   controller, worker, runner image, or Kind fixture has landed. The existing
   phase sequence remains wholly active.
@@ -635,6 +641,10 @@ overwrites a foreign Job with the same name.
 
 Derive a DNS-safe name from the configured workflow ID or configuration stem
 plus the random run ID. Enforce Kubernetes length limits after normalization.
+Normalization must not make two run IDs collide: lowercasing a `SAFE` ID alone
+loses information. Either give Kubernetes runs an ID from a lowercase
+alphanumeric alphabet or add a short digest of the original ID. K8S-07 owns that
+choice, and the `run-id` label must select exactly one run.
 
 Apply stable labels:
 
@@ -957,7 +967,7 @@ current path.
 - Kubernetes-specific request injection, worker execution, and signal handling
   remain K8S-03/12/13/14 outcomes; existing local cancellation does not complete them.
 - Coordinate kube-rs/Tokio additions under the manifest lock and existing
-  dependency-security policy, after SEC-10 restores the dependency gate.
+  dependency-security policy, after SEC-09 restores the dependency gate.
 
 All nineteen K8S phases remain. No cluster tests or current upstream support
 qualification were run; the proposed 1.31 floor is a plan decision, not a claim
@@ -1012,7 +1022,7 @@ bounded repair phase instead of expanding a phase below.
 
 - Status: planned
 - Budget: 5 active hours maximum
-- Prerequisites: K8S-01 and SEC-10
+- Prerequisites: K8S-01 and SEC-09
 - Exact write set: `Cargo.toml`, `Cargo.lock`, `crates/xylem-cli/Cargo.toml`, `deny.toml`
 - Primary integration lock: manifest
 - Outcome: A kube-rs/k8s-openapi/Tokio combination supports the required stable APIs, MSRV, musl, Windows controller build, and accepted authentication.
@@ -1046,7 +1056,7 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-04
-- Exact write set: `crates/xylem-lib/src/kubernetes/paths.rs`, `crates/xylem-lib/src/kubernetes/tests.rs`
+- Exact write set: `crates/xylem-lib/src/kubernetes/mod.rs`, `crates/xylem-lib/src/kubernetes/paths.rs`, `crates/xylem-lib/src/kubernetes/tests.rs`
 - Primary integration lock: workspace path mapping
 - Outcome: Host/PVC paths map to Pod paths only under the configured roots, with reverse mapping for durable evidence.
 - Focused validation: root, nested, sibling-prefix, `..`, symlink, non-UTF-8, missing-leaf, and reverse-mapping cases.
@@ -1057,7 +1067,7 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-05
-- Exact write set: `crates/xylem-lib/src/kubernetes/protocol.rs`, `crates/xylem-lib/src/kubernetes/tests.rs`
+- Exact write set: `crates/xylem-lib/src/kubernetes/mod.rs`, `crates/xylem-lib/src/kubernetes/protocol.rs`, `crates/xylem-lib/src/kubernetes/tests.rs`
 - Primary integration lock: worker protocol
 - Outcome: Strict v1 request, submission, and result files persist atomically and reject wrong identity, version, digest, or partial content.
 - Focused validation: protocol round trips, concurrent replacement, mismatched identity, truncation, and duplicate-claim fixtures.
@@ -1068,10 +1078,10 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-05 and K8S-06
-- Exact write set: `crates/xylem-lib/src/plan.rs`, `crates/xylem-lib/src/kubernetes/job.rs`, `crates/xylem-lib/src/kubernetes/tests.rs`
+- Exact write set: `crates/xylem-lib/src/plan.rs`, `crates/xylem-lib/src/kubernetes/mod.rs`, `crates/xylem-lib/src/kubernetes/job.rs`, `crates/xylem-lib/src/kubernetes/tests.rs`
 - Primary integration lock: Kubernetes plan construction
 - Outcome: Pure plan and Job construction render deterministic target/path evidence without writes or API calls.
-- Focused validation: Job spec snapshots for default, resources, GPU, offline, scheduling, deadline, and security contexts; dry-run purity tests.
+- Focused validation: Job names and labels for run IDs with uppercase, `_`, and leading or trailing punctuation; Job spec snapshots for default, resources, GPU, offline, scheduling, deadline, and security contexts; dry-run purity tests.
 - Handoff: Record rendered examples and rejected inputs; remove K8S-07 when accepted.
 
 ## K8S-08 — Version durable target evidence
@@ -1101,7 +1111,7 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-02 and K8S-09
-- Exact write set: `crates/xylem-cli/src/commands/kubernetes/client.rs`, `crates/xylem-cli/src/commands/kubernetes/controller.rs`, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
+- Exact write set: `, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
 - Primary integration lock: Kubernetes controller
 - Outcome: Native client validates server, namespace, PVC, RBAC, profile, and paths before creating exactly one owned Job.
 - Focused validation: fake-client denied/missing-resource cases, foreign-name conflict, and idempotent submission.
@@ -1112,7 +1122,7 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-10
-- Exact write set: `crates/xylem-cli/src/cli/mod.rs`, `crates/xylem-cli/src/main.rs`, `crates/xylem-cli/src/commands/kubernetes/controller.rs`, `crates/xylem-cli/src/commands/kubernetes/client.rs`, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
+- Exact write set: `crates/xylem-cli/src/cli/mod.rs`, `crates/xylem-cli/src/main.rs`, `
 - Primary integration lock: Kubernetes controller
 - Outcome: Attached and detached runs can reconnect status and logs after watch expiry or controller exit.
 - Focused validation: fake-client watch disconnect, resource-version expiry, terminal races, Pod ordering, and TTL recovery.
@@ -1123,7 +1133,7 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-06 and K8S-10
-- Exact write set: `crates/xylem-cli/src/cli/mod.rs`, `crates/xylem-cli/src/main.rs`, `crates/xylem-cli/src/commands/kubernetes/worker.rs`, `crates/xylem-lib/src/kubernetes/protocol.rs`, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
+- Exact write set: `crates/xylem-cli/src/cli/mod.rs`, `crates/xylem-cli/src/main.rs`, `, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
 - Primary integration lock: worker protocol
 - Outcome: A hidden worker validates its request and downward identity and only one Pod claims a run.
 - Focused validation: duplicate Pod winner/waiter, stale winner, timeout, and wrong-version cases.
@@ -1145,7 +1155,7 @@ bounded repair phase instead of expanding a phase below.
 - Status: planned
 - Budget: 5 active hours maximum
 - Prerequisites: K8S-11 and K8S-13
-- Exact write set: `crates/xylem-cli/src/cli/mod.rs`, `crates/xylem-cli/src/main.rs`, `crates/xylem-cli/src/commands/kubernetes/controller.rs`, `crates/xylem-cli/src/commands/kubernetes/worker.rs`, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
+- Exact write set: `crates/xylem-cli/src/cli/mod.rs`, `crates/xylem-cli/src/main.rs`, `, `crates/xylem-cli/src/commands/kubernetes/tests.rs`
 - Primary integration lock: Kubernetes lifecycle
 - Outcome: Cancel and Pod termination attempt bounded child cleanup and journal finalization while preserving the primary worker failure.
 - Focused validation: fake-client cancellation before scheduling, during execution, after success, after TTL, and with controller reporting failure.
